@@ -407,6 +407,7 @@ table.t tr.tr td{background:#e9d3a4}
 
 .sbox{padding:6px 10px}.sbox .sc{font-size:62px}
 .mk2 i{width:58px;height:58px;font-size:32px}.mk2{margin:2px 0 4px}
+#tbar{position:absolute;left:150px;right:150px;top:36px;height:10px;z-index:3;border-radius:9px;background:#2a160866;border:2px solid #2a1608;overflow:hidden}#tbar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#ffd23f,#ff8a1f)}#tmr{background:#ffd23f;color:#2a1608;min-width:96px;text-align:center}#tmr.tlow{background:#e5432b;color:#fff;animation:tp .5s infinite alternate}@keyframes tp{to{transform:scale(1.12)}}
 </style></head><body><div id="stage"><div id="sbg"></div>
 <div id="hud"><div class="tm" id="t0"><b></b><small>نقطة</small><i>0</i></div><div id="hc"><div class="rib" id="hl"></div><div id="dots"></div></div><div class="tm" id="t1"><b></b><small>نقطة</small><i>0</i></div></div>
 <div id="main"></div><div id="foot"></div><div id="hint"></div>
@@ -510,20 +511,30 @@ function vTurn(){var c=G.cur,t=c.team;bg(SECS[secOf(c.s)].bg,'dim');
  btn('ابدأ ▶','go',function(){c.qi=0;c.sub='ask';sfx('go');go('play')});$('hint').textContent='مسافة = ابدأ دور الفريق'}
 /* ===== اللعب ===== */
 function curQ(){var c=G.cur;return c.qs[c.team][c.qi]}
-function vPlay(){var c=G.cur,q=curQ(),t=c.team,sub=c.sub,shown=sub!=='ask',tools=c.s.key==='tools';
+var TQ=15,TM=null;
+function tmStop(){if(TM){clearInterval(TM);TM=null}}
+function tmStart(){tmStop();var c=G.cur,t0=Date.now(),tm=c.team,qi=c.qi,last=-1;
+ TM=setInterval(function(){if(G.ph!=='play'||G.cur!==c||c.team!==tm||c.qi!==qi||c.sub!=='ask'){tmStop();return}
+  var left=Math.max(0,TQ-(Date.now()-t0)/1000),n=Math.ceil(left),e=$('tmr'),b=$('tbar');
+  if(e){e.textContent='\u23F1 '+n;e.className='pill'+(n<=3?' tlow':'')}
+  if(b)b.firstChild.style.width=(left/TQ*100)+'%';
+  if(n!==last){last=n;if(n<=3&&n>0)sfx('click')}
+  if(left<=0){tmStop();c.tmo=[tm,qi];reveal()}},100)}
+function vPlay(){tmStop();var c=G.cur,q=curQ(),t=c.team,sub=c.sub,shown=sub!=='ask',tools=c.s.key==='tools';
  bg(SECS[secOf(c.s)].bg,'dim');
  var im='';
  if(shown&&q.ri){im='<div class="imgb pp'+(q.ri.slice(0,2)==='pl'?' wide':'')+'"><img src="'+img(q.ri)+'"></div>'}
  else if(q.qi){im='<div class="imgb'+(tools&&!shown?' zr':'')+'"'+(tools&&!shown?' style="--ox:'+(40+Math.random()*20|0)+'%"':'')+'><img src="'+img(q.qi)+'"'+(tools&&!shown?' style="transform-origin:'+(42+Math.random()*16|0)+'% '+(42+Math.random()*16|0)+'%"':'')+'></div>'}
  var r=c.res[t][c.qi];
  var opts='<div class="opts'+(q.tf?' two':'')+'">'+q.o.map(function(o,i){return'<div class="opt'+(shown&&i===q.c?' g':shown?' d':'')+'"><span class="lt">'+(q.tf?(i?'✘':'✔'):LT[i])+'</span><span>'+esc(o)+'</span></div>'}).join('')+'</div>';
- var verdict='';if(shown&&r!==undefined)verdict='<div class="vd"><span class="pill '+(r?'gr':'')+'" style="'+(r?'':'background:#a8321e')+'">'+(r?'✔ إجابة صحيحة +١٠':'✘ إجابة خاطئة')+'</span></div>';
- $('main').innerHTML='<div class="vd"><span class="pill" style="background:'+TC[t]+';color:#2a1608">'+esc(G.names[t])+'</span><span class="pill br">السؤال '+(c.qi+1)+' من '+c.nq+'</span></div><div class="card qcard">'+im+'<div class="qcol"><div class="qt'+(q.q.length>66?' sm':'')+'">'+esc(q.q)+'</div>'+opts+(shown&&q.why?'<div class="why">'+esc(q.why)+'</div>':'')+verdict+'</div></div>';
+ var verdict='';if(shown&&r===undefined&&c.tmo&&c.tmo[0]===t&&c.tmo[1]===c.qi)verdict='<div class="vd"><span class="pill" style="background:#a8321e">\u23F0 \u0627\u0646\u062A\u0647\u0649 \u0627\u0644\u0648\u0642\u062A</span></div>';
+ if(shown&&r!==undefined)verdict='<div class="vd"><span class="pill '+(r?'gr':'')+'" style="'+(r?'':'background:#a8321e')+'">'+(r?'✔ إجابة صحيحة +١٠':'✘ إجابة خاطئة')+'</span></div>';
+ $('main').innerHTML='<div class="vd"><span class="pill" style="background:'+TC[t]+';color:#2a1608">'+esc(G.names[t])+'</span><span class="pill br">السؤال '+(c.qi+1)+' من '+c.nq+'</span>'+(sub==='ask'?'<span class="pill" id="tmr">\u23F1 '+TQ+'</span>':'')+'</div><div class="card qcard">'+im+'<div class="qcol"><div class="qt'+(q.q.length>66?' sm':'')+'">'+esc(q.q)+'</div>'+opts+(shown&&q.why?'<div class="why">'+esc(q.why)+'</div>':'')+verdict+'</div></div>';
  var last=c.qi>=c.nq-1;
  if(!shown)btn('إظهار الإجابة','lt sm',reveal);
  btn('✘ خاطئة','red sm',function(){mark(false)});btn('✔ صحيحة','grn sm',function(){mark(true)});
  if(sub==='res')btn(last?(t===0?'دور الفريق الثاني ▶':'نتيجة المحطة ▶'):'السؤال التالي ▶','go',nextQ);
- $('hint').textContent='1 = صحيحة · 2 = خاطئة · مسافة = إظهار/التالي · A = إجابة المنشّط · Tab = لوحة المنشّط';showAns()}
+ $('hint').textContent='1 = صحيحة · 2 = خاطئة · مسافة = إظهار/التالي · A = إجابة المنشّط · Tab = لوحة المنشّط';if(sub==='ask'){var bar=document.createElement('div');bar.id='tbar';bar.innerHTML='<i></i>';$('main').appendChild(bar);tmStart()}showAns()}
 function showAns(){var e=$('ans');if(G.ph==='play'&&G.showA){var q=curQ();e.textContent='للمنشّط ✓ '+(q.tf?'':LT[q.c]+' — ')+q.o[q.c];e.style.display='block'}else e.style.display='none'}
 function reveal(){var c=G.cur;if(c.sub!=='ask')return;c.sub='shown';sfx('reveal');vPlay2()}
 function vPlay2(){view()}
